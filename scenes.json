@@ -1,0 +1,94 @@
+[
+  {
+    "id": "cinema-hdmi1",
+    "name": "Kino (HDMI 1)",
+    "icon": "•",
+    "color": "#22c55e",
+    "description": "Tryb kinowy z przestrzennym dźwiękiem Sci-Fi i wyraźnymi dialogami.",
+    "actions": {
+      "powerOn": true,
+      "unmute": true,
+      "input": "hdmi1",
+      "sound_program": "sci-fi",
+      "volume": 97,
+      "extra_bass": true,
+      "enhancer": false,
+      "pure_direct": false,
+      "adaptive_drc": false,
+      "dialogue_level": 2,
+      "bass": 0,
+      "treble": 0,
+      "subwoofer_volume": 0,
+      "sleep": 0
+    }
+  },
+  {
+    "id": "gaming-hdmi2",
+    "name": "Granie (HDMI 2)",
+    "icon": "•",
+    "color": "#22c55e",
+    "description": "Dynamiczny tryb Action Game z mocniejszym basem.",
+    "actions": {
+      "powerOn": true,
+      "unmute": true,
+      "input": "hdmi2",
+      "sound_program": "action_game",
+      "volume": 93,
+      "extra_bass": true,
+      "enhancer": false,
+      "pure_direct": false,
+      "adaptive_drc": false,
+      "dialogue_level": 1,
+      "bass": 2,
+      "treble": 0,
+      "subwoofer_volume": 2,
+      "sleep": 0
+    }
+  },
+  {
+    "id": "music-spotify",
+    "name": "Muzyka (Spotify)",
+    "icon": "•",
+    "color": "#22c55e",
+    "description": "Spotify na wszystkich głośnikach (All Ch Stereo) z Enhancerem i Extra Bass.",
+    "actions": {
+      "powerOn": true,
+      "unmute": true,
+      "input": "spotify",
+      "sound_program": "all_ch_stereo",
+      "volume": 85,
+      "extra_bass": true,
+      "enhancer": true,
+      "pure_direct": false,
+      "adaptive_drc": false,
+      "dialogue_level": null,
+      "bass": 0,
+      "treble": 0,
+      "subwoofer_volume": 0,
+      "sleep": 0
+    }
+  },
+  {
+    "id": "night-mode",
+    "name": "Cichy tryb nocny",
+    "icon": "•",
+    "color": "#22c55e",
+    "description": "Cicha głośność, wyciszony subwoofer, podbite dialogi i Adaptive DRC.",
+    "actions": {
+      "powerOn": true,
+      "unmute": true,
+      "input": null,
+      "sound_program": "standard",
+      "volume": 69,
+      "extra_bass": false,
+      "enhancer": null,
+      "pure_direct": false,
+      "adaptive_drc": true,
+      "dialogue_level": 3,
+      "bass": -2,
+      "treble": 0,
+      "subwoofer_volume": -8,
+      "sleep": 60
+    }
+  }
+]

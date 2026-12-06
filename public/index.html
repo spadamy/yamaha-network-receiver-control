@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YAMAHA MusicCast Control</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="bg-stage" id="bgStage"></div>
+  <svg class="bg-wood-grain" id="woodGrainSvg" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true">
+    <filter id="woodFilter">
+      <feTurbulence type="fractalNoise" baseFrequency="0.011 0.13" numOctaves="4" seed="7" result="noise"/>
+      <feColorMatrix type="matrix" values="
+        0.58 0    0    0 0.05
+        0    0.43 0    0 0.03
+        0    0    0.28 0 0.01
+        0    0    0    1 0"/>
+    </filter>
+    <rect width="100%" height="100%" filter="url(#woodFilter)"/>
+  </svg>
+
+  <div class="app-shell">
+    <!-- HEADER FACEPLATE -->
+    <header class="glass-panel topbar">
+      <div class="brand">
+        <div class="brand-yamaha">
+          <div class="brand-wordmark">YAMAHA</div>
+          <div class="brand-tagline">UNOFFICIAL NETWORK AVR CONTROL</div>
+        </div>
+        <div class="brand-info">
+          <div class="brand-title-row">
+            <span id="modelName" class="brand-model">MUSICCAST</span>
+            <span class="conn-badge" id="connBadge">
+              <span class="led-bar" id="connLed"></span>
+              <span id="connText">...</span>
+            </span>
+          </div>
+          <div class="brand-sub" id="deviceMeta">Auto-discovery (LAN)</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <select id="langSelect" class="lang-select" title="Language / Język">
+          <option value="pl">PL — Polski</option>
+          <option value="en">EN — English</option>
+          <option value="ru">RU — Русский</option>
+          <option value="uk">UK — Українська</option>
+          <option value="de">DE — Deutsch</option>
+          <option value="fr">FR — Français</option>
+          <option value="es">ES — Español</option>
+          <option value="pt">PT — Português</option>
+          <option value="zh-CN">ZH — 简体中文</option>
+          <option value="zh-TW">TW — 繁體中文 (台灣)</option>
+          <option value="ja">JA — 日本語</option>
+          <option value="hi">HI — हिन्दी</option>
+        </select>
+
+        <button class="ctrl-btn btn-lock" id="readOnlyBtn">
+          <span id="readOnlyLabel">STEROWANIE: ON</span>
+        </button>
+
+        <button class="ctrl-btn btn-setup" id="settingsBtn">
+          <span id="settingsBtnLabel">USTAWIENIA</span>
+        </button>
+
+        <button class="btn-power is-standby" id="powerBtn" title="Power">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
+            <path d="M12 2v10"/>
+            <path d="M18.4 6.6a9 9 0 1 1-12.8 0"/>
+          </svg>
+          <span class="led-bar" id="powerLed"></span>
+          <span id="powerLabel">STANDBY</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN GRID -->
+    <main class="main-grid">
+      <!-- HERO: VFD DISPLAY & MASTER VOLUME -->
+      <section class="glass-panel card vfd-card">
+        <div class="vfd-screen" id="vfdScreen">
+          <div class="vfd-top">
+            <div class="vfd-chips">
+              <span class="vfd-chip" id="vfdInput">---</span>
+              <span class="vfd-chip muted" id="vfdProgram">---</span>
+              <span class="vfd-chip signal hidden" id="vfdSignal"></span>
+            </div>
+            <span class="vfd-zone" id="txtMainZone">STREFA GŁÓWNA</span>
+          </div>
+
+          <div class="vfd-middle">
+            <div class="vfd-volume-wrap">
+              <span class="vfd-volume" id="vfdVolume">--.-</span>
+              <span class="vfd-unit" id="vfdUnit">dB</span>
+            </div>
+            <div class="vfd-indicators">
+              <span class="ind" id="indMute">MUTE</span>
+              <span class="ind" id="indDirect">PURE DIRECT</span>
+              <span class="ind" id="indExtraBass">EXTRA BASS</span>
+              <span class="ind" id="indEnhancer">ENHANCER</span>
+              <span class="ind" id="indDrc">DRC</span>
+              <span class="ind" id="indSleep">SLEEP</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="volume-controls">
+          <div class="slider-header">
+            <span class="sec-title" id="txtMasterVol">GŁOŚNOŚĆ GŁÓWNA</span>
+            <span class="muted-mono" id="safeLimitLabel">LIMIT: -10.0 dB</span>
+          </div>
+          <input type="range" id="volumeSlider" min="0" max="141" value="81" step="1" class="vol-slider" />
+          <div class="vol-buttons">
+            <button class="ctrl-btn btn-step" data-vol-delta="-4">-2.0 dB</button>
+            <button class="ctrl-btn btn-step" data-vol-delta="-1">-0.5 dB</button>
+            <button class="ctrl-btn btn-mute" id="muteBtn">WYCISZ</button>
+            <button class="ctrl-btn btn-step" data-vol-delta="1">+0.5 dB</button>
+            <button class="ctrl-btn btn-step" data-vol-delta="4">+2.0 dB</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLAYBACK & HARDWARE SCENE 1-4 -->
+      <section class="glass-panel card play-card">
+        <div>
+          <div class="card-header">
+            <h2 class="sec-title" id="txtPlayback">ODTWARZANIE</h2>
+            <span class="status-tag" id="playbackState">STOP</span>
+          </div>
+
+          <div class="now-playing">
+            <div class="cover-box" id="coverBox">
+              <img id="coverImg" class="hidden" alt="Cover" />
+              <span class="cover-placeholder" id="coverPlaceholder">♫</span>
+            </div>
+            <div class="track-meta">
+              <div class="track-title" id="trackTitle">—</div>
+              <div class="track-artist" id="trackArtist">—</div>
+              <div class="track-album" id="trackAlbum"></div>
+            </div>
+          </div>
+
+          <div class="transport-row">
+            <button class="ctrl-btn btn-transport" data-playback="previous" title="Previous">⏮</button>
+            <button class="ctrl-btn btn-transport" id="playPauseBtn" data-playback="play_pause" title="Play / Pause">▶ / ❚❚</button>
+            <button class="ctrl-btn btn-transport" id="stopBtn" data-playback="stop" title="Stop">■</button>
+            <button class="ctrl-btn btn-transport" data-playback="next" title="Next">⏭</button>
+          </div>
+        </div>
+
+        <div class="scenes-block">
+          <div class="card-header" style="margin-bottom: 7px;">
+            <span class="sec-title muted" id="txtHwScenes">SCENE 1–4</span>
+            <button class="btn-link" id="toggleGuideBtn">Jak zapisać?</button>
+          </div>
+          <div class="scenes-grid" id="hwScenesGrid"></div>
+        </div>
+      </section>
+
+      <!-- INPUTS (ABOVE SCENES) -->
+      <section class="glass-panel card inputs-card">
+        <div class="card-header">
+          <h2 class="sec-title" id="txtInputs">ŹRÓDŁA / WEJŚCIA</h2>
+          <button class="btn-link" id="toggleAllInputsBtn">Pokaż wszystkie</button>
+        </div>
+        <div class="inputs-grid" id="inputsGrid"></div>
+      </section>
+
+      <!-- SOUND & DSP (ABOVE SCENES) -->
+      <section class="glass-panel card dsp-card">
+        <div class="card-header">
+          <h2 class="sec-title" id="txtDsp">TRYBY DŹWIĘKU (DSP)</h2>
+          <select id="allProgramsSelect" class="mini-select" title="DSP"></select>
+        </div>
+
+        <div class="programs-grid" id="programsGrid"></div>
+
+        <div class="sec-title muted" id="txtAudioToggles" style="margin: 14px 0 8px;">PRZEŁĄCZNIKI AUDIO</div>
+        <div class="toggles-grid">
+          <button class="ctrl-btn btn-toggle" data-feature="pure_direct">
+            <span class="led-bar"></span>Pure Direct
+          </button>
+          <button class="ctrl-btn btn-toggle" data-feature="enhancer">
+            <span class="led-bar"></span>Enhancer
+          </button>
+          <button class="ctrl-btn btn-toggle" data-feature="extra_bass">
+            <span class="led-bar"></span>Extra Bass
+          </button>
+          <button class="ctrl-btn btn-toggle" data-feature="adaptive_drc">
+            <span class="led-bar"></span>Adaptive DRC
+          </button>
+        </div>
+      </section>
+
+      <!-- CUSTOM SCENES & CONFIGURATOR -->
+      <section class="glass-panel card scenes-manager-card full-span">
+        <div class="card-header">
+          <div>
+            <h2 class="sec-title" id="txtScenesTitle">SCENY WŁASNE I KREATOR</h2>
+            <div class="muted-text" id="txtScenesDesc">Jednym kliknięciem ustawiają wejście, tryb DSP, głośność i korektor</div>
+          </div>
+          <div class="header-btn-group">
+            <button class="ctrl-btn btn-action" id="captureSceneBtn">Zczytaj z Yamahy</button>
+            <button class="btn-solid-light" id="newSceneBtn">+ Nowa scena</button>
+          </div>
+        </div>
+
+        <div class="custom-scenes-grid" id="customScenesGrid"></div>
+
+        <div class="guide-box hidden" id="sceneGuideBox">
+          <strong id="txtGuideHead">Jak zaprogramować fizyczne przyciski SCENE 1–4 na pilocie Yamahy:</strong>
+          <ol>
+            <li id="txtGuide1">Utwórz własną scenę powyżej i kliknij Uruchom — aplikacja ustawi za Ciebie wejście, tryb dźwięku i korektor.</li>
+            <li id="txtGuide2">Przytrzymaj przycisk SCENE 1 / 2 / 3 / 4 na pilocie lub panelu Yamahy przez 3 sekundy, aż pojawi się SET COMPLETE.</li>
+            <li><span id="txtGuide3">Nazwy sprzętowych scen zmienisz w panelu Yamahy:</span> <a href="#" target="_blank" id="yamahaSetupLink">—</a></li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- TONE, LEVELS & SLEEP -->
+      <section class="glass-panel card tone-card full-span">
+        <div class="card-header">
+          <h2 class="sec-title" id="txtTone">KOREKTOR I POZIOMY</h2>
+          <button class="btn-link" id="resetToneBtn">Zeruj Bass/Treble</button>
+        </div>
+
+        <div class="tone-grid">
+          <div class="tone-item">
+            <div class="slider-header">
+              <span class="tone-label" id="txtBass">BASS</span>
+              <span class="mono" id="bassVal">0.0 dB</span>
+            </div>
+            <input type="range" id="bassSlider" min="-12" max="12" step="1" value="0" class="eq-slider" />
+          </div>
+
+          <div class="tone-item">
+            <div class="slider-header">
+              <span class="tone-label" id="txtTreble">TREBLE</span>
+              <span class="mono" id="trebleVal">0.0 dB</span>
+            </div>
+            <input type="range" id="trebleSlider" min="-12" max="12" step="1" value="0" class="eq-slider" />
+          </div>
+
+          <div class="tone-item">
+            <div class="slider-header">
+              <span class="tone-label" id="txtSub">SUBWOOFER</span>
+              <span class="mono" id="subVal">0.0 dB</span>
+            </div>
+            <input type="range" id="subSlider" min="-12" max="12" step="1" value="0" class="eq-slider" />
+          </div>
+
+          <div class="tone-item">
+            <div class="slider-header">
+              <span class="tone-label" id="txtDlg">DIALOGI</span>
+              <span class="mono" id="dialogueVal">0</span>
+            </div>
+            <input type="range" id="dialogueSlider" min="0" max="3" step="1" value="0" class="eq-slider" />
+          </div>
+        </div>
+
+        <div class="sleep-row">
+          <span class="sec-title muted" id="txtSleep">SLEEP TIMER:</span>
+          <div class="sleep-pills" id="sleepPills">
+            <button class="ctrl-btn btn-sleep" data-sleep="0" id="txtSleepOff">Wył.</button>
+            <button class="ctrl-btn btn-sleep" data-sleep="30">30 min</button>
+            <button class="ctrl-btn btn-sleep" data-sleep="60">60 min</button>
+            <button class="ctrl-btn btn-sleep" data-sleep="90">90 min</button>
+            <button class="ctrl-btn btn-sleep" data-sleep="120">120 min</button>
+          </div>
+          <span class="kbd-hint" id="txtKbdHint">↑ / ↓ głośność • M wycisz • Spacja play/pauza</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- SCENE CREATOR MODAL -->
+  <div class="modal-backdrop hidden" id="sceneModal">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <div>
+          <h3 class="sec-title" id="sceneModalTitle">KREATOR SCENY</h3>
+          <div class="muted-text" id="txtSceneModalSub">Pola ustawione na „Bez zmian” zostaną pominięte.</div>
+        </div>
+        <button class="ctrl-btn btn-close" id="closeSceneModalBtn">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <input type="hidden" id="scId" />
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="scName" id="lblScName">Nazwa sceny</label>
+            <input type="text" id="scName" placeholder="np. Wieczorne kino" maxlength="60" />
+          </div>
+          <div class="form-group">
+            <label for="scDesc" id="lblScDesc">Krótki opis (opcjonalnie)</label>
+            <input type="text" id="scDesc" placeholder="np. HDMI 1 + Sci-Fi" maxlength="200" />
+          </div>
+        </div>
+
+        <div class="wizard-capture-bar">
+          <span id="txtCapturePrompt">Chcesz zapisać obecny stan Yamahy jako scenę?</span>
+          <button type="button" class="ctrl-btn btn-action" id="fillFromYamahaBtn">Wypełnij z Yamahy</button>
+        </div>
+
+        <div class="wizard-section">
+          <div class="sec-title" id="txtWizStep1">1. ZASILANIE I ŹRÓDŁO</div>
+          <div class="check-row">
+            <label class="check-label"><input type="checkbox" id="scPowerOn" checked /> <span id="lblScPowerOn">Włącz amplituner (Standby → ON)</span></label>
+            <label class="check-label"><input type="checkbox" id="scUnmute" checked /> <span id="lblScUnmute">Wyłącz wyciszenie (Unmute)</span></label>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="scInput" id="lblScInput">Wejście (źródło)</label>
+              <select id="scInput" class="mini-select full"></select>
+            </div>
+            <div class="form-group">
+              <label for="scProgram" id="lblScProgram">Tryb dźwięku (DSP)</label>
+              <select id="scProgram" class="mini-select full"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="wizard-section">
+          <div class="sec-title" id="txtWizStep2">2. GŁOŚNOŚĆ STARTOWA</div>
+          <label class="check-label">
+            <input type="checkbox" id="scUseVolume" checked />
+            <span id="lblScUseVol">Ustaw głośność:</span> <strong class="mono" id="scVolLabel">-35.0 dB</strong>
+          </label>
+          <input type="range" id="scVolume" min="21" max="141" step="1" value="91" class="vol-slider" />
+        </div>
+
+        <div class="wizard-section">
+          <div class="sec-title" id="txtWizStep3">3. ULEPSZENIA DŹWIĘKU</div>
+          <div class="tristate-grid">
+            <div class="tristate-item">
+              <strong>Extra Bass</strong>
+              <select id="scExtraBass" class="mini-select tri-sel"></select>
+            </div>
+            <div class="tristate-item">
+              <strong>Enhancer</strong>
+              <select id="scEnhancer" class="mini-select tri-sel"></select>
+            </div>
+            <div class="tristate-item">
+              <strong>Adaptive DRC</strong>
+              <select id="scDrc" class="mini-select tri-sel"></select>
+            </div>
+            <div class="tristate-item">
+              <strong>Pure Direct</strong>
+              <select id="scPureDirect" class="mini-select tri-sel"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="wizard-section">
+          <div class="sec-title" id="txtWizStep4">4. KOREKTOR, DIALOGI I SLEEP TIMER</div>
+          <div class="eq-wizard-grid">
+            <div class="eq-w-item">
+              <label class="check-label"><input type="checkbox" id="scUseBass" /> Bass: <span class="mono" id="scBassVal">0.0 dB</span></label>
+              <input type="range" id="scBass" min="-12" max="12" step="1" value="0" class="eq-slider" />
+            </div>
+            <div class="eq-w-item">
+              <label class="check-label"><input type="checkbox" id="scUseTreble" /> Treble: <span class="mono" id="scTrebleVal">0.0 dB</span></label>
+              <input type="range" id="scTreble" min="-12" max="12" step="1" value="0" class="eq-slider" />
+            </div>
+            <div class="eq-w-item">
+              <label class="check-label"><input type="checkbox" id="scUseSub" /> Subwoofer: <span class="mono" id="scSubVal">0.0 dB</span></label>
+              <input type="range" id="scSub" min="-12" max="12" step="1" value="0" class="eq-slider" />
+            </div>
+            <div class="eq-w-item">
+              <label class="check-label"><input type="checkbox" id="scUseDialogue" /> <span id="lblScDlg">Dialogi</span>: <span class="mono" id="scDialogueVal">0</span></label>
+              <input type="range" id="scDialogue" min="0" max="3" step="1" value="0" class="eq-slider" />
+            </div>
+          </div>
+          <div class="form-group" style="margin-top: 6px;">
+            <label for="scSleep">Sleep Timer</label>
+            <select id="scSleep" class="mini-select"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="ctrl-btn btn-action" id="cancelSceneModalBtn">Anuluj</button>
+        <button class="btn-solid-light" id="saveSceneBtn">Zapisz scenę</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="sec-title" id="txtSettingsTitle">USTAWIENIA APLIKACJI</h3>
+        <button class="ctrl-btn btn-close" id="closeSettingsBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="cfgIp" id="lblCfgIp">Adres IP Yamahy</label>
+          <div class="input-row">
+            <input type="text" id="cfgIp" placeholder="np. 192.168.1.100" />
+            <button class="ctrl-btn btn-action" id="discoverBtn">Wykryj w sieci</button>
+          </div>
+          <div class="discover-results" id="discoverResults"></div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="cfgProtocol">Protokół Yamaha</label>
+            <select id="cfgProtocol" class="mini-select full">
+              <option value="auto">Auto (MusicCast / XML / YNCA)</option>
+              <option value="musiccast">MusicCast YXC (JSON, 2015+)</option>
+              <option value="xml">Legacy HTTP XML (2010–2015)</option>
+              <option value="ynca">Legacy YNCA TCP:50000 (2009–2012)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cfgZone">Strefa (Zone)</label>
+            <select id="cfgZone" class="mini-select full">
+              <option value="main">MAIN (Strefa główna)</option>
+              <option value="zone2">ZONE 2</option>
+              <option value="zone3">ZONE 3</option>
+              <option value="zone4">ZONE 4</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="cfgMaxVol"><span id="lblCfgMaxVol">Bezpieczny limit głośności:</span> <strong class="mono" id="cfgMaxVolLabel">-10.0 dB</strong></label>
+          <input type="range" id="cfgMaxVol" min="61" max="161" step="1" value="141" class="vol-slider" />
+        </div>
+
+        <div class="wizard-section">
+          <div class="card-header" style="margin-bottom:4px;">
+            <span class="sec-title" id="txtThemes">5 GOTOWYCH MOTYWÓW</span>
+            <button type="button" class="btn-link" id="resetThemeBtn">Resetuj wygląd</button>
+          </div>
+          <div class="theme-presets-grid" id="themePresetsGrid"></div>
+        </div>
+
+        <div class="wizard-section">
+          <div class="sec-title" id="txtBtnColors">KOLORY PRZYCISKÓW I TEKSTU</div>
+          <div class="color-grid">
+            <label class="color-field"><span id="lblActiveColor">Aktywny przycisk</span><input type="color" id="cfgActiveColor" value="#22c55e" /></label>
+            <label class="color-field"><span id="lblDangerColor">STOP / MUTE</span><input type="color" id="cfgDangerColor" value="#dc2626" /></label>
+            <label class="color-field"><span id="lblBtnColor">Tło przycisku</span><input type="color" id="cfgBtnColor" value="#f5ece0" /></label>
+            <label class="color-field"><span id="lblInkColor">Tekst i ikony</span><input type="color" id="cfgInkColor" value="#f3efe8" /></label>
+          </div>
+          <div class="form-group">
+            <label for="cfgBtnAlpha"><span id="lblBtnAlpha">Intensywność tła przycisków:</span> <strong class="mono" id="cfgBtnAlphaVal">5%</strong></label>
+            <input type="range" id="cfgBtnAlpha" min="0" max="24" step="1" value="5" class="eq-slider" />
+          </div>
+        </div>
+
+        <div class="wizard-section">
+          <div class="sec-title" id="txtBgSection">TŁO (OSOBNO)</div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="cfgWood" id="lblWoodStyle">Styl tła</label>
+              <select id="cfgWood" class="mini-select full">
+                <option value="default">Ciemny orzech</option>
+                <option value="ebony">Heban / Czerń</option>
+                <option value="walnut-warm">Cieplejszy orzech</option>
+                <option value="graphite">Szczotkowany grafit</option>
+                <option value="forest">Ciemny las</option>
+                <option value="solid">Jednolity kolor</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="cfgBgColor" id="lblBgColor">Własny kolor (dla jednolitego)</label>
+              <label class="color-field"><span>HEX</span><input type="color" id="cfgBgColor" value="#0e0c0a" /></label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="cfgGrain"><span id="lblGrain">Słoje drewna:</span> <strong class="mono" id="cfgGrainVal">18%</strong></label>
+            <input type="range" id="cfgGrain" min="0" max="45" step="1" value="18" class="eq-slider" />
+          </div>
+        </div>
+
+        <div class="wizard-section">
+          <div class="sec-title" id="txtGlassSection">SZKŁO (OSOBNO)</div>
+          <div class="color-grid">
+            <label class="color-field"><span id="lblGlassColor">Kolor szkła</span><input type="color" id="cfgGlassColor" value="#0d0c0b" /></label>
+            <div class="form-group" style="margin:0;">
+              <label for="cfgBorderAlpha"><span id="lblBorderAlpha">Obramowania:</span> <strong class="mono" id="cfgBorderAlphaVal">13%</strong></label>
+              <input type="range" id="cfgBorderAlpha" min="5" max="35" step="1" value="13" class="eq-slider" />
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="cfgGlass"><span id="lblGlassOpacity">Krycie szkła:</span> <strong class="mono" id="cfgGlassVal">64%</strong></label>
+              <input type="range" id="cfgGlass" min="25" max="92" step="1" value="64" class="eq-slider" />
+            </div>
+            <div class="form-group">
+              <label for="cfgBlur"><span id="lblGlassBlur">Rozmycie (Blur):</span> <strong class="mono" id="cfgBlurVal">14px</strong></label>
+              <input type="range" id="cfgBlur" min="0" max="32" step="1" value="14" class="eq-slider" />
+            </div>
+          </div>
+        </div>
+
+        <div class="wizard-section">
+          <div class="card-header" style="margin-bottom:4px;">
+            <span class="sec-title">OKNO STARTOWE (ROZMIAR PO URUCHOMIENIU)</span>
+            <button type="button" class="btn-link" id="useCurrentSizeBtn">Użyj obecnego rozmiaru</button>
+          </div>
+          <div class="form-group">
+            <label for="cfgWindowMode">Tryb okna przy uruchamianiu YamahaControl.exe</label>
+            <select id="cfgWindowMode" class="mini-select full">
+              <option value="phone">Rozmiar telefonu (430 × 840)</option>
+              <option value="fullscreen">Pełny ekran (Fullscreen F11)</option>
+              <option value="maximized">Zmaksymalizowane okno (cały ekran z paskiem)</option>
+              <option value="custom">Własny rozmiar (px)</option>
+            </select>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="cfgWinW">Szerokość (px)</label>
+              <input type="number" id="cfgWinW" min="320" max="3840" value="430" />
+            </div>
+            <div class="form-group">
+              <label for="cfgWinH">Wysokość (px)</label>
+              <input type="number" id="cfgWinH" min="420" max="2160" value="840" />
+            </div>
+          </div>
+          <div class="win-presets">
+            <button type="button" class="ctrl-btn win-preset-btn" data-wmode="phone" data-w="430" data-h="840">Telefon 430×840</button>
+            <button type="button" class="ctrl-btn win-preset-btn" data-wmode="custom" data-w="520" data-h="880">Pilot 520×880</button>
+            <button type="button" class="ctrl-btn win-preset-btn" data-wmode="custom" data-w="1080" data-h="860">Desktop 1080×860</button>
+            <button type="button" class="ctrl-btn win-preset-btn" data-wmode="fullscreen" data-w="1920" data-h="1080">Fullscreen</button>
+          </div>
+          <div class="muted-text">Zapisywane w config.json — działa od następnego otwarcia okna z YamahaControl.exe.</div>
+        </div>
+
+        <div class="wizard-section">
+          <div class="sec-title">ZABEZPIECZENIA</div>
+          <label class="check-label">
+            <input type="checkbox" id="cfgAllowLan" />
+            <span>Dostęp z telefonu w Wi-Fi (tylko lokalna sieć LAN; VPN zablokowany)</span>
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="cfgStartReadOnly" />
+            <span>Uruchamiaj aplikację w trybie „Tylko podgląd”</span>
+          </label>
+          <div class="form-group" style="margin-top:4px;">
+            <label for="cfgMaxJump">Anti-Blast — potwierdzaj skok głośności większy niż: <strong class="mono" id="cfgMaxJumpVal">+10.0 dB</strong></label>
+            <input type="range" id="cfgMaxJump" min="4" max="50" step="2" value="20" class="eq-slider" />
+          </div>
+          <div class="muted-text" id="cfgBindInfo">Nasłuch: 127.0.0.1 (tylko ten komputer)</div>
+        </div>
+
+        <div class="wizard-section">
+          <div class="card-header" style="margin-bottom:4px;">
+            <span class="sec-title">DZIENNIK ZDARZEŃ (OSTATNIE 30 AKCJI)</span>
+            <button type="button" class="btn-link" id="refreshAuditBtn">Odśwież</button>
+          </div>
+          <div class="audit-log-box" id="auditLogBox">Brak zarejestrowanych akcji w tej sesji.</div>
+        </div>
+
+        <div class="form-group">
+          <label id="lblLanUrls">Dostęp z telefonu (Wi-Fi)</label>
+          <div class="lan-urls" id="lanUrls"></div>
+        </div>
+
+        <div class="muted-text" style="border-top: 1px solid var(--line); padding-top: 10px;">
+          Unofficial open-source controller (MIT License). Not affiliated with or endorsed by Yamaha Corporation. All trademarks belong to their respective owners.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="ctrl-btn btn-action" id="cancelSettingsBtn">Anuluj</button>
+        <button class="btn-solid-light" id="saveSettingsBtn">Zapisz</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="/i18n.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

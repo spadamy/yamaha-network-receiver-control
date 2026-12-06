@@ -1,0 +1,11 @@
+# Local user settings & runtime files (never commit personal IP or browser profile)
+config.json
+scenes.backup.json
+.app-profile/
+release/
+*.zip
+SHA256SUMS.txt
+*.tmp
+node_modules/
+.DS_Store
+Thumbs.db

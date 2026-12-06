@@ -1,0 +1,15 @@
+{
+  "yamahaIp": "",
+  "protocol": "auto",
+  "zone": "main",
+  "port": 3842,
+  "pollIntervalMs": 1500,
+  "safeMaxVolume": 141,
+  "allowLanAccess": false,
+  "maxVolumeJumpStep": 20,
+  "startReadOnly": false,
+  "windowMode": "phone",
+  "windowWidth": 430,
+  "windowHeight": 840,
+  "firstRunDone": false
+}

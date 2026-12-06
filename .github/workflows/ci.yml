@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Syntax check
+        run: |
+          node --check server.js
+          node --check drivers/index.js
+          node --check drivers/musiccast.js
+          node --check drivers/xml.js
+          node --check drivers/ynca.js
+          node --check public/i18n.js
+          node --check public/app.js
+          node --check tests/test.js
+      - name: Run unit & integrity tests
+        run: npm test

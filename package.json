@@ -1,0 +1,25 @@
+{
+  "name": "yamaha-network-receiver-control",
+  "version": "1.0.0",
+  "description": "Lightweight zero-dependency Windows desktop controller for all network-controllable Yamaha AV receivers (MusicCast YXC, Legacy HTTP XML, YNCA TCP).",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/test.js",
+    "build:exe": "build.bat"
+  },
+  "keywords": [
+    "yamaha",
+    "musiccast",
+    "ynca",
+    "avr",
+    "av-receiver",
+    "remote-control",
+    "windows",
+    "nodejs"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
